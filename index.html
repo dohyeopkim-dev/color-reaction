@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>색깔 반응 훈련</title>
-<meta name="claude:search" content="태블릿 화면 전체에 빨강, 주황, 노랑, 초록, 파랑 신호를 랜덤하게 띄우는 반응 훈련 앱. 색만, 색과 다른 글자, 색과 방향 화살표의 세 모드가 있고 쓸 색, 대기 시간, 운동 시간, 휴식, 세트를 정하고 시작한다. 신호를 보고 움직이거나 화면을 터치해 반응 속도를 잰다. 큰 색 타일과 검은 화면. Reaction light, Stroop, arrow drill, color cue trainer, go/no-go.">
+<meta name="claude:search" content="태블릿 화면 전체에 빨강, 주황, 노랑, 초록, 파랑 신호를 랜덤하게 띄우는 반응 훈련 앱. 색만, 색과 다른 글자, 색과 방향 화살표(전체, 좌우만, 앞뒤만)의 세 모드가 있고 쓸 색, 대기 시간, 운동 시간, 휴식, 세트를 정하고 시작한다. 신호를 보고 움직이거나 화면을 터치해 반응 속도를 잰다. 큰 색 타일과 검은 화면. Reaction light, Stroop, arrow drill, color cue trainer, go/no-go.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -91,9 +91,10 @@ const $=i=>document.getElementById(i);
 const C=[{k:'red',n:'빨강',c:'#e4002b',t:'#fff'},{k:'orange',n:'주황',c:'#ff7a00',t:'#111'},{k:'yellow',n:'노랑',c:'#ffd900',t:'#111'},{k:'green',n:'초록',c:'#00a84f',t:'#111'},{k:'blue',n:'파랑',c:'#0050e6',t:'#fff'}];
 const D=[{n:'앞',a:0},{n:'오른쪽',a:90},{n:'뒤',a:180},{n:'왼쪽',a:270}];
 const arrow=d=>`<svg viewBox="0 0 100 100" role="img" aria-label="${d.n}"><path transform="rotate(${d.a} 50 50)" fill="currentColor" d="M50 4 92 48H66V96H34V48H8Z"/></svg>`;
+const useDirs=()=>S.dir==='lr'?[D[3],D[1]]:S.dir==='ud'?[D[0],D[2]]:D;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const by=k=>C.find(c=>c.k===k);
-const S={on:C.map(c=>c.k),words:{red:'왼쪽',blue:'오른쪽',yellow:'앞',green:'뒤',orange:'점프'},kind:'color',word:'other',mode:'auto',show:'1',nogo:'none',min:1,max:3,work:30,rest:30,sets:3,sound:'on'};
+const S={on:C.map(c=>c.k),words:{red:'왼쪽',blue:'오른쪽',yellow:'앞',green:'뒤',orange:'점프'},kind:'color',word:'other',dir:'all',mode:'auto',show:'1',nogo:'none',min:1,max:3,work:30,rest:30,sets:3,sound:'on'};
 const KEY='color-reaction-v2',OLD='color-reaction-v1';
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v)Object.assign(S,v);else Object.assign(S,JSON.parse(localStorage.getItem(OLD))||{},{on:C.map(c=>c.k)})}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -104,6 +105,7 @@ $('colA').innerHTML=seg('mode','반응 방식','',[['auto','보고 움직이기'
  +seg('show','색 표시 시간','',[['0.3','0.3초'],['0.5','0.5초'],['1','1초'],['2','2초'],['hold','계속']])
  +seg('nogo','누르면 안 되는 색','이 색이 나오면 참기',[['none','없음'],...C.map(c=>[c.k,c.n])])
  +seg('word','글자 종류','',[['other','다른 색 이름'],['cue','지시어']])
+ +seg('dir','화살표 방향','',[['all','전체'],['lr','좌우만'],['ud','앞뒤만']])
  +seg('sound','신호음','',[['on','켜기'],['off','끄기']]);
 $('colB').innerHTML=step('min','대기 최소','다음 색까지 랜덤하게 기다림')+step('max','대기 최대')+step('work','운동 시간')+step('rest','세트 사이 휴식')+step('sets','세트');
 $('tiles').innerHTML=C.map(c=>`<div class="tile" id="t-${c.k}" style="--c:${c.c};--t:${c.t}"><button data-color="${c.k}">${c.n}<small></small></button><input id="w-${c.k}" maxlength="10" aria-label="${c.n} 지시어"></div>`).join('');
@@ -116,7 +118,7 @@ const draw=()=>{
  for(const c of C){const on=S.on.includes(c.k),t=$('t-'+c.k),b=t.querySelector('button');t.classList.toggle('off',!on);b.setAttribute('aria-pressed',on);b.querySelector('small').textContent=on?'사용':'꺼짐';$('w-'+c.k).hidden=!(on&&S.kind==='text'&&S.word==='cue')}
  document.querySelectorAll('[data-seg]').forEach(b=>{b.setAttribute('aria-pressed',S[b.dataset.seg]===b.dataset.v);if(b.dataset.seg==='nogo')b.hidden=b.dataset.v!=='none'&&!S.on.includes(b.dataset.v)});
  for(const k in LIM)$('o-'+k).textContent=S[k]+(LIM[k][3]);
- $('row-show').hidden=S.mode==='touch';$('row-nogo').hidden=S.mode!=='touch';$('row-word').hidden=S.kind!=='text';
+ $('row-show').hidden=S.mode==='touch';$('row-nogo').hidden=S.mode!=='touch';$('row-word').hidden=S.kind!=='text';$('row-dir').hidden=S.kind!=='arrow';
  $('sum').textContent=`${S.sets}세트, 총 ${fmt(S.work*S.sets+S.rest*(S.sets-1))}`;
  save()};
 $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -141,7 +143,7 @@ const phase=(p,now)=>{R.phase=p;R.cur=null;R.sec=-1;R.end=now+({ready:3,work:S.w
 const pick=()=>{let pool=S.on;if(S.mode==='auto'&&S.show==='hold'&&R.last)pool=pool.filter(k=>k!==R.last);return by(rnd(pool))};
 const fire=now=>{const c=pick();R.cur=c;R.last=c.k;R.at=now;
  const text=S.kind!=='text'?'':S.word==='cue'?S.words[c.k]||'':by(rnd(S.on.filter(k=>k!==c.k))).n;
- paint(c,text);if(S.kind==='arrow'){const d=rnd(D);R.dirs.push(d.n);$('cue').innerHTML=arrow(d)}beep(880);
+ paint(c,text);if(S.kind==='arrow'){const d=rnd(useDirs());R.dirs.push(d.n);$('cue').innerHTML=arrow(d)}beep(880);
  if(S.mode==='auto'){R.log.push({k:c.k});R.off=S.show==='hold'?Infinity:now+S.show*1000;if(S.show==='hold')R.next=now+gap()}
  else R.off=now+TIMEOUT};
 const clear=(now,msg='')=>{R.cur=null;paint(null,msg,true);R.next=now+gap();R.msgOff=msg?now+450:0};
@@ -198,7 +200,7 @@ const finish=()=>{cancelAnimationFrame(raf);const {log,early,dirs}=R;R=null;beep
   $('nums').innerHTML=num(log.length,'나온 신호');$('note').textContent='';
   rows=used.map(c=>({c,v:log.filter(l=>l.k===c.k).length,u:'회'}))}
  const m=Math.max(1,...rows.map(r=>r.v));
- if(dirs.length)$('note').textContent+=($('note').textContent?' / ':'')+D.map(d=>`${d.n} ${dirs.filter(x=>x===d.n).length}회`).join(', ');
+ if(dirs.length)$('note').textContent+=($('note').textContent?' / ':'')+useDirs().map(d=>`${d.n} ${dirs.filter(x=>x===d.n).length}회`).join(', ');
  $('bars').innerHTML=rows.map(r=>`<div><span>${r.c.n}</span><i style="width:${r.v/m*100}%;background:${r.c.c}"></i><span>${r.v}${r.u}</span></div>`).join('')};
 $('go').onclick=start;$('again').onclick=start;$('pause').onclick=pause;$('resume').onclick=resume;$('quit').onclick=finish;
 $('home').onclick=()=>{$('done').hidden=true;$('setup').hidden=false;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}};
